@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>教师端 | 实时成果看板</title>
+    <script src="https://cdn.jsdelivr.net/npm/hydrogen-js-sdk@2.2.3/dist/Bmob-2.2.3.min.js"></script>
+    <style>
+        body { background: #e8f3e4; font-family: sans-serif; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; max-width: 1000px; margin: 0 auto 20px; }
+        .board { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .sub-card { background: white; border-radius: 15px; padding: 15px; border-left: 6px solid #6fbf4c; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .group-title { font-weight: bold; color: #1f5420; border-bottom: 1px solid #eee; margin-bottom: 10px; padding-bottom: 5px; }
+        .detail { font-size: 0.85rem; margin-bottom: 5px; }
+        .label { font-weight: bold; color: #2b7a3e; }
+        .clear-btn { background: #ff4d4f; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2 style="color: #1c4d2d;">🧑‍教师实时看板</h2>
+        <button class="clear-btn" onclick="clearAll()">🧹 清空本场数据</button>
+    </div>
+    <div id="boardArea" class="board"></div>
+
+    <script>
+        // ⚠️ 替换为您的 Bmob 密钥
+        Bmob.initialize("82e391419403c960", "342815eb94da31f19ed7a90a8d051713");
+
+        function refresh() {
+            const query = Bmob.Query("PhotosynthesisData");
+            query.order("-createdAt");
+            query.find().then(results => {
+                let html = results.length ? '' : '<p>等待学生提交中...</p>';
+                results.forEach(res => {
+                    html += `
+                    <div class="sub-card">
+                        <div class="group-title">📌 ${res.groupName}</div>
+                        <div class="detail"><span class="label">原料:</span> ${res.rawMaterial || '-'}</div>
+                        <div class="detail"><span class="label">条件:</span> ${res.condition || '-'}</div>
+                        <div class="detail"><span class="label">空间:</span> ${res.spatial || '-'}</div>
+                        <div class="detail"><span class="label">其他:</span> ${res.other || '-'}</div>
+                    </div>`;
+                });
+                document.getElementById('boardArea').innerHTML = html;
+            });
+        }
+
+        async function clearAll() {
+            if(!confirm("确定要清空所有学生记录吗？")) return;
+            const query = Bmob.Query("PhotosynthesisData");
+            const all = await query.find();
+            const objects = all.map(i => i.objectId);
+            Bmob.Query("PhotosynthesisData").doBatch('delete', objects).then(res => {
+                alert("已清空");
+                refresh();
+            });
+        }
+
+        setInterval(refresh, 5000); // 5秒自动同步
+        refresh();
+    </script>
+</body>
+</html>
